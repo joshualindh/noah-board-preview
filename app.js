@@ -1,10 +1,10 @@
 // 노아 보드 0.2 — 과정·회차 목록 → 수업 화면(noah-board/1) + 펜 판서
 import { getStroke } from './vendor/perfect-freehand.mjs';
-import { renderPage, esc } from './render.js?v=0.2.6';
+import { renderPage, esc } from './render.js?v=0.2.7';
 
 const STAGE_W = 1600;
 const STAGE_H = 1200;
-const VERSION = '0.2.6'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
+const VERSION = '0.2.7'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
 
 const PEN_COLORS = { black: '#111111', red: '#d62828', blue: '#1d4ed8' };
 const HL_COLOR = 'rgba(255, 214, 0, 0.38)';

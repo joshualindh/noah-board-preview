@@ -11,6 +11,8 @@ export function md(s) {
   h = h.replace(/\{\{(.+?)\}\}/g, (_, a) => `<span class="blank"><span class="ans">${a}</span></span>`);
   h = h.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   h = h.replace(/__(.+?)__/g, '<u>$1</u>');
+  // 빈 괄호 ( ) 는 판서로 글자를 써 넣을 수 있게 넓힌다
+  h = h.replace(/\(\s*\)/g, '(<span class="paren-gap"></span>)').replace(/（\s*）/g, '（<span class="paren-gap"></span>）');
   h = h.replace(/\n/g, '<br>');
   return h;
 }

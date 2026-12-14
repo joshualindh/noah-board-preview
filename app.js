@@ -1,10 +1,10 @@
 // 노아 보드 0.2 — 과정·회차 목록 → 수업 화면(noah-board/1) + 펜 판서
 import { getStroke } from './vendor/perfect-freehand.mjs';
-import { renderPage, esc } from './render.js?v=0.2.7';
+import { renderPage, esc } from './render.js?v=0.2.8';
 
 const STAGE_W = 1600;
 const STAGE_H = 1200;
-const VERSION = '0.2.7'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
+const VERSION = '0.2.8'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
 
 const PEN_COLORS = { black: '#111111', red: '#d62828', blue: '#1d4ed8' };
 const HL_COLOR = 'rgba(255, 214, 0, 0.38)';
@@ -129,6 +129,43 @@ function markJapanese(root) {
   }
 }
 
+// ───────── 정답 표시 저장 (화면을 넘겨도 남아 있게, 회차 목록에서 한꺼번에 지움) ─────────
+const MARK_PREFIX = 'noah-board:marks:';
+function marksKey(pageId) { return `${MARK_PREFIX}${state.course.id}|${pageId}`; }
+function idx(sel, cls) { return [...fitEl.querySelectorAll(sel)].map((el, i) => (el.classList.contains(cls) ? i : -1)).filter((i) => i >= 0); }
+function saveMarks() {
+  if (!state.pages.length) return;
+  const m = { show: state.show, blank: idx('.blank', 'open'), ok: idx('.ch', 'ok'), ng: idx('.ch', 'ng'), ans: idx('.a-inline', 'open') };
+  const empty = !m.show && !m.blank.length && !m.ok.length && !m.ng.length && !m.ans.length;
+  try {
+    if (empty) localStorage.removeItem(marksKey(currentPageId()));
+    else localStorage.setItem(marksKey(currentPageId()), JSON.stringify(m));
+  } catch { /* 무시 */ }
+}
+function restoreMarks(pageId) {
+  let m = null;
+  try { m = JSON.parse(localStorage.getItem(marksKey(pageId)) || 'null'); } catch { m = null; }
+  if (!m) return;
+  const put = (sel, list, cls) => { const els = fitEl.querySelectorAll(sel); for (const i of list || []) if (els[i]) els[i].classList.add(cls); };
+  put('.blank', m.blank, 'open');
+  put('.ch', m.ok, 'ok');
+  put('.ch', m.ng, 'ng');
+  put('.a-inline', m.ans, 'open');
+  if (m.show && state.rendered && state.rendered.hasReveal) setShow(true);
+}
+function lessonMarkKeys(courseId, lessonId) {
+  const prefix = `${MARK_PREFIX}${courseId}|${lessonId}-`;
+  const keys = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(prefix)) keys.push(k); } } catch { /* 무시 */ }
+  return keys;
+}
+function setShow(on) {
+  state.show = on;
+  pageEl.classList.toggle('show', on);
+  answerBtn.classList.toggle('on', on);
+  answerBtn.textContent = on ? '정답 숨기기' : '정답';
+}
+
 // ───────── 하나씩 정답 보기: 빈칸·선택지를 톡 누름 ─────────
 function tapTargetAt(x, y) {
   const b = blankAt(x, y);
@@ -151,7 +188,7 @@ function blankAt(x, y) {
   return best;
 }
 function toggleTarget(el) {
-  if (el.classList.contains('blank')) { el.classList.toggle('open'); return; }
+  if (el.classList.contains('blank')) { el.classList.toggle('open'); saveMarks(); return; }
   // 선택지: 이 문제에 정답이 정해져 있을 때만 반응. 정답이면 굵은 테두리, 오답이면 빨간 ✕
   const list = el.closest('.choices');
   if (!list || !list.querySelector('.ch.correct')) return;
@@ -165,6 +202,7 @@ function toggleTarget(el) {
     if (a && a.classList.contains('a-inline')) a.classList.toggle('open', el.classList.contains('ok'));
     fitAnswers();
   }
+  saveMarks();
 }
 
 // 해설이 보이면서 화면을 넘치면 문제 글자는 그대로 두고 해설 글자만 줄인다 (판서 위치가 어긋나지 않게)
@@ -299,7 +337,8 @@ async function renderLessons(course) {
       <span class="c-no">${esc(m.no)}회</span>
       <span class="c-title">${esc(m.title)}</span>
       <span class="c-meta">${minutes ? `${minutes}분 · ` : ''}화면 ${pages}${inked.has(m.id) ? ' · <span class="c-ink">판서 있음</span>' : ''}
-        ${L.lesson && L.lesson.teacher_note ? `<span class="c-memo" data-memo="${i}">메모</span>` : ''}</span>
+        ${L.lesson && L.lesson.teacher_note ? `<span class="c-memo" data-memo="${i}">메모</span>` : ''}
+        ${lessonMarkKeys(course.id, m.id).length ? `<span class="c-memo c-marks" data-marks="${i}">정답 표시 지우기</span>` : ''}</span>
     </button>`;
   }).join('');
   markJapanese(list);
@@ -307,6 +346,15 @@ async function renderLessons(course) {
     onTap(b, (e) => {
       const i = Number(b.dataset.i);
       const memo = e.target.closest && e.target.closest('[data-memo]');
+      const marks = e.target.closest && e.target.closest('[data-marks]');
+      if (marks) {
+        const keys = lessonMarkKeys(course.id, metas[i].id);
+        askConfirm(`${metas[i].no}회에서 정답을 보이게 해 둔 화면 ${keys.length}개를 모두 처음 상태로 되돌릴까요?\n(판서는 지우지 않습니다)`, '지우기', () => {
+          for (const k of keys) { try { localStorage.removeItem(k); } catch { /* 무시 */ } }
+          renderLessons(course);
+        });
+        return;
+      }
       if (memo) {
         $('memoText').textContent = lessons[i].lesson.teacher_note;
         markJapanese($('memoText'));
@@ -320,6 +368,17 @@ async function renderLessons(course) {
 
 onTap($('homeBack'), () => renderCourses());
 onTap($('memoClose'), () => { $('memo').hidden = true; });
+
+// 확인 창 (브라우저 기본 confirm 대신 — 펜으로도 누르기 쉽게)
+let confirmAction = null;
+function askConfirm(text, okLabel, action) {
+  $('confirmText').textContent = text;
+  $('confirmOk').textContent = okLabel;
+  confirmAction = action;
+  $('confirm').hidden = false;
+}
+onTap($('confirmOk'), () => { $('confirm').hidden = true; const a = confirmAction; confirmAction = null; if (a) a(); });
+onTap($('confirmCancel'), () => { $('confirm').hidden = true; confirmAction = null; });
 onTap($('resumeBtn'), async () => {
   const last = readLast();
   if (!last || !state.course) return;
@@ -411,6 +470,8 @@ async function showPage(index, first = false) {
   notesEl.hidden = true;
   markJapanese($('crumb'));
 
+  restoreMarks(page.id);
+  fitAnswers();
   state.strokes = await loadInk(page.id);
   state.undo = [];
   state.redo = [];
@@ -421,12 +482,10 @@ async function showPage(index, first = false) {
 
 onTap($('listBtn'), () => closeLesson());
 onTap(answerBtn, () => {
-  state.show = !state.show;
-  pageEl.classList.toggle('show', state.show);
-  answerBtn.classList.toggle('on', state.show);
-  answerBtn.textContent = state.show ? '정답 숨기기' : '정답';
+  setShow(!state.show);
   if (!state.show) for (const el of fitEl.querySelectorAll('.blank.open, .ch.ok, .ch.ng, .a-inline.open')) el.classList.remove('open', 'ok', 'ng');
   fitAnswers();
+  saveMarks();
 });
 
 // ───────── 화면 맞춤 ─────────

@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=0.2.7">
+  <link rel="stylesheet" href="style.css?v=0.2.8">
 </head>
 <body>
   <!-- 목록 화면 (과정 → 회차) -->
@@ -48,6 +48,7 @@
     </div>
   </div>
 
+  <div id="confirm" hidden><div class="dlg-box"><div id="confirmText"></div><div class="dlg-btns"><button type="button" id="confirmCancel" class="h-btn">취소</button><button type="button" id="confirmOk" class="h-btn primary">확인</button></div></div></div>
   <div id="memo" hidden><div id="memoBox"><div id="memoText"></div><button type="button" id="memoClose" class="h-btn">닫기</button></div></div>
 
   <div id="debug" hidden>
@@ -71,6 +72,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=0.2.7"></script>
+  <script type="module" src="app.js?v=0.2.8"></script>
 </body>
 </html>

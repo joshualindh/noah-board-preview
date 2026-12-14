@@ -55,6 +55,11 @@ button { font: inherit; color: inherit; }
 #homeVer.new { color: #1d6b2f; font-weight: 600; }
 #homeMsg { margin-top: 24px; color: #a33; font-size: 17px; white-space: pre-line; }
 
+#confirm { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 31; }
+#confirm .dlg-box { background: #fff; border-radius: 16px; padding: 24px; max-width: 560px; width: 90%; }
+#confirmText { font-size: 19px; line-height: 1.6; white-space: pre-line; margin-bottom: 20px; }
+.dlg-btns { display: flex; justify-content: flex-end; gap: 12px; }
+.card .c-marks { margin-left: 6px; color: #a33; border-color: #e0b4b4; background: #fff7f7; }
 #memo { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 30; }
 #memoBox { background: #fff; border-radius: 16px; padding: 24px; max-width: 640px; width: 90%; }
 #memoText { font-size: 18px; line-height: 1.7; white-space: pre-line; margin-bottom: 16px; }

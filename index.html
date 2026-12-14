@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="노아 보드">
+  <title>노아 보드</title>
+  <meta name="claude:search" content="아이패드와 애플 펜슬로 수업 화면 위에 판서하는 노아 보드의 펜 판서 시제품입니다. 흰 4:3 화면에 큰 한국어 예문이 있고, 펜 3색·형광펜·지우개·되돌리기로 쓰고 지우며 손가락 스와이프로 화면을 넘깁니다. 전자 칠판, 판서 앱, 필기 노트와 비슷합니다.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <canvas id="hl" class="layer"></canvas>
+      <div id="content"></div>
+      <canvas id="ink" class="layer"></canvas>
+      <canvas id="live" class="layer"></canvas>
+    </div>
+  </div>
+
+  <div id="pageno">1 / 3</div>
+
+  <div id="debug">
+    <button id="pressureBtn" type="button">필압 ON</button>
+    <span id="debugText">시제품 0.1</span>
+  </div>
+
+  <div id="toolbar" class="collapsed">
+    <button id="toggle" type="button" aria-label="도구"><span class="dot"></span></button>
+    <div id="tools">
+      <button type="button" class="tool pen" data-tool="pen" data-color="black" aria-label="검정 펜"><span style="background:#111"></span></button>
+      <button type="button" class="tool pen" data-tool="pen" data-color="red" aria-label="빨강 펜"><span style="background:#d62828"></span></button>
+      <button type="button" class="tool pen" data-tool="pen" data-color="blue" aria-label="파랑 펜"><span style="background:#1d4ed8"></span></button>
+      <button type="button" class="tool" data-tool="highlighter" aria-label="형광펜"><span class="hl-chip"></span></button>
+      <button type="button" class="tool" data-tool="eraser" aria-label="지우개">지우개</button>
+      <span class="sep"></span>
+      <button type="button" id="undoBtn" aria-label="되돌리기">↶</button>
+      <button type="button" id="redoBtn" aria-label="다시 하기">↷</button>
+      <button type="button" id="hideBtn" aria-label="판서 숨기기">숨기기</button>
+      <button type="button" id="clearBtn" aria-label="전체 지우기 (길게 누르기)">전체 지우기<small>길게</small></button>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

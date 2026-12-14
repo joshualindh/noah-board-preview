@@ -160,8 +160,14 @@ button { font: inherit; color: inherit; }
 .reveal { visibility: hidden; }
 #page.show .blank .ans, #page.show .reveal, .blank.open .ans { visibility: visible; }
 .blank.open { background: rgba(255, 214, 0, 0.28); }
-#page.show .ch.correct, .ch.ok { box-shadow: 0 0 0 4px #111; font-weight: 700; }
-.ch.ok { background: rgba(255, 214, 0, 0.28); }
+/* 정답 표시: 번호에 빨간 동그라미 (손으로 친 것처럼 살짝 기울임) */
+.ch .mark { position: relative; }
+#page.show .ch.correct, .ch.ok { font-weight: 700; }
+#page.show .ch.correct .mark::before, .ch.ok .mark::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 1.6em; height: 1.4em;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  border: 0.11em solid #d62828; border-radius: 50%; pointer-events: none;
+}
 .ch.ng { position: relative; color: #999; }
 .ch.ng .mark { color: #d62828; }
 .ch.ng::after { content: '✕'; color: #d62828; font-weight: 700; margin-left: 0.25em; }
@@ -174,6 +180,9 @@ button { font: inherit; color: inherit; }
   padding: 14px 22px; font-size: 30px; line-height: 1.5; display: none;
 }
 #page.show #answerPanel.has { display: block; }
+.a-inline { display: none; margin: 0.25em 0 0.6em; padding: 0.35em 0.6em; border-left: 6px solid #111; background: #fffbe6; border-radius: 0 0.3em 0.3em 0; font-size: 0.72em; line-height: 1.45; }
+#page.show .a-inline, .a-inline.open { display: block; }
+#fit.measuring .a-inline { display: none !important; }
 .a-item { margin: 4px 0; }
 .a-label { font-weight: 700; margin-right: 0.4em; }
 .a-script .s-line { margin-left: 0.5em; }

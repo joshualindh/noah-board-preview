@@ -1,10 +1,10 @@
 // 노아 보드 0.2 — 과정·회차 목록 → 수업 화면(noah-board/1) + 펜 판서
 import { getStroke } from './vendor/perfect-freehand.mjs';
-import { renderPage, esc } from './render.js?v=0.2.3';
+import { renderPage, esc } from './render.js?v=0.2.4';
 
 const STAGE_W = 1600;
 const STAGE_H = 1200;
-const VERSION = '0.2.3'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
+const VERSION = '0.2.4'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
 
 const PEN_COLORS = { black: '#111111', red: '#d62828', blue: '#1d4ed8' };
 const HL_COLOR = 'rgba(255, 214, 0, 0.38)';
@@ -65,6 +65,7 @@ const state = {
   offY: 0,
   livePending: false,
   stats: null,
+  baseFont: FONT_BASE,
 };
 
 // ───────── 저장 위치 기억 ─────────
@@ -154,7 +155,35 @@ function toggleTarget(el) {
   // 선택지: 이 문제에 정답이 정해져 있을 때만 반응. 정답이면 굵은 테두리, 오답이면 빨간 ✕
   const list = el.closest('.choices');
   if (!list || !list.querySelector('.ch.correct')) return;
-  el.classList.toggle(el.classList.contains('correct') ? 'ok' : 'ng');
+  const ok = el.classList.contains('correct');
+  el.classList.toggle(ok ? 'ok' : 'ng');
+  if (ok) {
+    // 정답을 누르면 그 문제의 해설도 문제 바로 아래에 보이기
+    const it = el.closest('.it');
+    let a = it && it.nextElementSibling;
+    if (!(a && a.classList.contains('a-inline'))) a = it && it.parentElement.closest('.it') && it.parentElement.closest('.it').nextElementSibling;
+    if (a && a.classList.contains('a-inline')) a.classList.toggle('open', el.classList.contains('ok'));
+    fitAnswers();
+  }
+}
+
+// 해설이 보이면서 화면을 넘치면 문제 글자는 그대로 두고 해설 글자만 줄인다 (판서 위치가 어긋나지 않게)
+// 그래도 넘치는 빽빽한 화면만, 해설이 보이는 동안 화면 전체 글자를 줄인다 (해설을 닫으면 원래 크기로)
+function fitAnswers() {
+  fitEl.style.fontSize = `${state.baseFont}px`;
+  const boxes = [...fitEl.querySelectorAll('.a-inline')];
+  let k = 0.72;
+  for (const b of boxes) b.style.fontSize = `${k}em`;
+  const over = () => fitEl.scrollHeight > contentEl.clientHeight;
+  while (over() && k > 0.56) {
+    k -= 0.04;
+    for (const b of boxes) b.style.fontSize = `${k.toFixed(2)}em`;
+  }
+  let f = state.baseFont;
+  while (over() && f > FONT_BASE * 0.4) {
+    f -= 2;
+    fitEl.style.fontSize = `${f}px`;
+  }
 }
 
 // ───────── 판서 저장 (IndexedDB, 화면별 획 목록) ─────────
@@ -335,6 +364,7 @@ async function closeLesson() {
 }
 
 function fitText() {
+  fitEl.classList.add('measuring'); // 해설은 빼고 문제만으로 크기를 정함
   let k = 1;
   const availH = contentEl.clientHeight;
   const availW = contentEl.clientWidth;
@@ -343,6 +373,9 @@ function fitText() {
     k -= 0.04;
     fitEl.style.fontSize = `${Math.round(FONT_BASE * k)}px`;
   }
+  state.baseFont = parseInt(fitEl.style.fontSize, 10);
+  fitEl.classList.remove('measuring');
+  fitAnswers();
 }
 
 async function showPage(index, first = false) {
@@ -392,7 +425,8 @@ onTap(answerBtn, () => {
   pageEl.classList.toggle('show', state.show);
   answerBtn.classList.toggle('on', state.show);
   answerBtn.textContent = state.show ? '정답 숨기기' : '정답';
-  if (!state.show) for (const el of fitEl.querySelectorAll('.blank.open, .ch.ok, .ch.ng')) el.classList.remove('open', 'ok', 'ng');
+  if (!state.show) for (const el of fitEl.querySelectorAll('.blank.open, .ch.ok, .ch.ng, .a-inline.open')) el.classList.remove('open', 'ok', 'ng');
+  fitAnswers();
 });
 
 // ───────── 화면 맞춤 ─────────

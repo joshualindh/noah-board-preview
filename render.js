@@ -25,7 +25,7 @@ const LANG_ATTR = (l) => (l ? ` lang="${esc(l)}"` : '');
 
 // 한 화면(page)을 그린다. 돌려주는 값:
 //   html     — 수업 화면 본문
-//   answers  — 「정답」을 누르면 아래 칸에 보일 해설 HTML 목록
+//   answers  — (0.2.4부터 비어 있음) 해설은 각 문제 바로 아래 .a-inline 으로 html 안에 들어감
 //   notes    — 교사만 보는 메모·대본 HTML 목록 (길게 누르기)
 //   hasReveal — 「정답」 버튼이 필요한가
 //   bg       — 빈 판서 화면 배경 (none | lines | grid)
@@ -49,7 +49,17 @@ function scriptHtml(script) {
   return (script || []).map((l) => `<div class="s-line">${l.speaker ? `<span class="s-who">${esc(l.speaker)}:</span> ` : ''}${md(l.text)}</div>`).join('');
 }
 
+// 문제마다 해설(정답·해설·대본)을 그 문제 바로 아래에 붙인다. 「정답」을 누르거나 정답 선택지를 누르면 보인다.
 function renderItem(item, ctx, out, nested) {
+  const start = out.answers.length;
+  const html = renderItemBody(item, ctx, out, nested);
+  const mine = out.answers.splice(start);
+  if (!mine.length) return html;
+  out.hasReveal = true;
+  return `${html}<div class="a-inline">${mine.join('')}</div>`;
+}
+
+function renderItemBody(item, ctx, out, nested) {
   const lang = item.lang;
   note(out, '메모', item.teacher_note);
   switch (item.type) {

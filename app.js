@@ -1,10 +1,10 @@
 // 노아 보드 0.2 — 과정·회차 목록 → 수업 화면(noah-board/1) + 펜 판서
 import { getStroke } from './vendor/perfect-freehand.mjs';
-import { renderPage, esc } from './render.js?v=0.2.8';
+import { renderPage, esc } from './render.js?v=0.2.9';
 
 const STAGE_W = 1600;
 const STAGE_H = 1200;
-const VERSION = '0.2.8'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
+const VERSION = '0.2.9'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
 
 const PEN_COLORS = { black: '#111111', red: '#d62828', blue: '#1d4ed8' };
 const HL_COLOR = 'rgba(255, 214, 0, 0.38)';
@@ -66,7 +66,16 @@ const state = {
   livePending: false,
   stats: null,
   baseFont: FONT_BASE,
+  zoom: 1,              // 두 손가락 확대 배율 (1 = 화면에 꽉 맞춤)
+  tx: 0,                // 무대의 화면 위치(픽셀)
+  ty: 0,
+  touches: new Map(),   // 화면에 닿아 있는 손가락
+  pinch: null,
+  pan: null,
+  afterPinch: false,
 };
+const ZOOM_MAX = 4;
+const CANVAS_K_MAX = 2.2; // 확대해도 판서 캔버스 해상도는 이 이상 올리지 않음 (아이패드 메모리 보호)
 
 // ───────── 저장 위치 기억 ─────────
 function saveLast() {
@@ -416,6 +425,7 @@ function openLesson(course, lesson, pageIndex) {
 
 async function closeLesson() {
   await flushSave();
+  resetZoom();
   const course = state.course;
   state.lesson = null;
   state.pages = [];
@@ -441,6 +451,7 @@ async function showPage(index, first = false) {
   if (index < 0 || index >= state.pages.length) return;
   if (!first) await flushSave();
   state.page = index;
+  if (state.zoom !== 1) resetZoom();
   const { page, si } = state.pages[index];
   const section = state.lesson.sections[si];
   const r = renderPage(page, { answerStyle: state.course.data.course.answer_style || 'circled' });
@@ -481,6 +492,7 @@ async function showPage(index, first = false) {
 }
 
 onTap($('listBtn'), () => closeLesson());
+onTap($('zoomBtn'), () => { resetZoom(); redrawAll(); });
 onTap(answerBtn, () => {
   setShow(!state.show);
   if (!state.show) for (const el of fitEl.querySelectorAll('.blank.open, .ch.ok, .ch.ng, .a-inline.open')) el.classList.remove('open', 'ok', 'ng');
@@ -497,8 +509,41 @@ function layout() {
   state.scale = scale;
   state.offX = (vw - STAGE_W * scale) / 2;
   state.offY = (vh - STAGE_H * scale) / 2;
-  stage.style.transform = `translate(${state.offX}px, ${state.offY}px) scale(${scale})`;
-  const k = scale * (window.devicePixelRatio || 1);
+  if (state.zoom === 1) { state.tx = state.offX; state.ty = state.offY; } else clampPan();
+  applyTransform();
+  resizeCanvases();
+}
+
+// ───────── 두 손가락 확대·축소 ─────────
+function applyTransform() {
+  stage.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.scale * state.zoom})`;
+  const zb = $('zoomBtn');
+  zb.hidden = state.zoom === 1 || state.view !== 'lesson';
+  zb.textContent = `${Math.round(state.zoom * 100)}% · 원래대로`;
+}
+function clampPan() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const w = STAGE_W * state.scale * state.zoom;
+  const h = STAGE_H * state.scale * state.zoom;
+  state.tx = w <= vw ? (vw - w) / 2 : Math.min(0, Math.max(vw - w, state.tx));
+  state.ty = h <= vh ? (vh - h) / 2 : Math.min(0, Math.max(vh - h, state.ty));
+}
+function resetZoom() {
+  state.zoom = 1;
+  state.tx = state.offX;
+  state.ty = state.offY;
+  state.pinch = null;
+  state.pan = null;
+  applyTransform();
+  resizeCanvases();
+}
+let canvasK = 0;
+function resizeCanvases() {
+  const dpr = window.devicePixelRatio || 1;
+  const k = Math.min(Math.max(state.scale * dpr, CANVAS_K_MAX), state.scale * state.zoom * dpr);
+  if (Math.abs(k - canvasK) < 0.01 && canvases.ink.width) { return; }
+  canvasK = k;
   for (const name of Object.keys(canvases)) {
     const c = canvases[name];
     c.width = Math.round(STAGE_W * k);
@@ -509,9 +554,10 @@ function layout() {
 }
 
 function toStage(e) {
+  const s = state.scale * state.zoom;
   return [
-    (e.clientX - state.offX) / state.scale,
-    (e.clientY - state.offY) / state.scale,
+    (e.clientX - state.tx) / s,
+    (e.clientY - state.ty) / s,
     state.pressureOn ? (e.pressure > 0 ? e.pressure : 0.5) : 0.5,
   ];
 }
@@ -629,10 +675,25 @@ function onPointerDown(e) {
       updateDebug();
       return;
     }
-    if (state.swipe) {
-      state.swipe.cancelled = true; // 손가락 두 개 이상 → 스와이프 아님
+    if (e.isPrimary) { state.touches.clear(); state.pinch = null; state.afterPinch = false; } // 새 손동작의 첫 손가락: 남아 있던 기록 정리
+    state.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (state.touches.size >= 2) {
+      // 손가락 두 개 → 확대·축소 시작 (스와이프·메모·탭은 취소)
+      if (state.swipe) state.swipe.cancelled = true;
       cancelPress();
-    } else {
+      state.pan = null;
+      if (state.touches.size === 2) {
+        const [a, b] = [...state.touches.values()];
+        state.pinch = { d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, z0: state.zoom, tx0: state.tx, ty0: state.ty };
+      }
+      return;
+    }
+    if (state.zoom > 1) {
+      // 확대한 상태에서는 손가락 하나로 화면을 옮긴다 (화면 넘기기 대신)
+      state.pan = { id: e.pointerId, x: e.clientX, y: e.clientY, tx0: state.tx, ty0: state.ty, t: performance.now(), moved: 0 };
+      return;
+    }
+    {
       state.swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), cancelled: false };
       cancelPress();
       if (notesEl.innerHTML) {
@@ -673,6 +734,33 @@ function onPointerDown(e) {
 
 function onPointerMove(e) {
   if (e.pointerType === 'touch') {
+    if (state.touches.has(e.pointerId)) state.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pz = state.pinch;
+    if (pz && state.touches.size >= 2) {
+      const [a, b] = [...state.touches.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      const z = Math.min(ZOOM_MAX, Math.max(1, pz.z0 * d / pz.d0));
+      // 두 손가락 가운데 아래에 있던 곳이 계속 손가락 가운데에 오도록
+      const sx = (pz.mx - pz.tx0) / (state.scale * pz.z0);
+      const sy = (pz.my - pz.ty0) / (state.scale * pz.z0);
+      state.zoom = z;
+      state.tx = mx - sx * state.scale * z;
+      state.ty = my - sy * state.scale * z;
+      clampPan();
+      applyTransform();
+      return;
+    }
+    const pn = state.pan;
+    if (pn && pn.id === e.pointerId) {
+      state.tx = pn.tx0 + (e.clientX - pn.x);
+      state.ty = pn.ty0 + (e.clientY - pn.y);
+      pn.moved = Math.max(pn.moved, Math.hypot(e.clientX - pn.x, e.clientY - pn.y));
+      clampPan();
+      applyTransform();
+      return;
+    }
     const pr = state.press;
     if (pr && pr.id === e.pointerId && !pr.shown && Math.hypot(e.clientX - pr.x, e.clientY - pr.y) > 25) cancelPress();
     return;
@@ -695,6 +783,29 @@ function onPointerMove(e) {
 
 function onPointerUp(e) {
   if (e.pointerType === 'touch') {
+    const had = state.touches.delete(e.pointerId);
+    if (state.pinch || state.afterPinch) {
+      // 확대가 끝남: 남은 손가락은 다 뗄 때까지 아무 동작도 하지 않음
+      if (state.touches.size < 2 && state.pinch) {
+        state.pinch = null;
+        if (state.zoom < 1.06) resetZoom(); else resizeCanvases();
+        redrawAll();
+      }
+      state.afterPinch = state.touches.size > 0;
+      state.swipe = null;
+      state.pan = null;
+      return;
+    }
+    const pn = state.pan;
+    if (pn && pn.id === e.pointerId) {
+      state.pan = null;
+      if (pn.moved < TAP_MOVE * 2 && performance.now() - pn.t < 500) {
+        const t = tapTargetAt(e.clientX, e.clientY);
+        if (t) toggleTarget(t);
+      }
+      return;
+    }
+    if (!had) return;
     const wasNotes = state.press && state.press.id === e.pointerId && state.press.shown;
     if (state.press && state.press.id === e.pointerId) cancelPress();
     const sw = state.swipe;

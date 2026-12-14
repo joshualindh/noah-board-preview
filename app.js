@@ -5,7 +5,7 @@ import { getStroke } from './vendor/perfect-freehand.mjs';
 const STAGE_W = 1600;
 const STAGE_H = 1200;
 const COURSE_ID = 'prototype';
-const VERSION = '시제품 0.1.1';
+const VERSION = '시제품 0.1.2';
 
 const PEN_COLORS = { black: '#111111', red: '#d62828', blue: '#1d4ed8' };
 const HL_COLOR = 'rgba(255, 214, 0, 0.38)';
@@ -473,23 +473,15 @@ function setTool(tool, color) {
   }
 }
 
-// 버튼: iPad Safari에서는 click이 늦거나 빠지는 경우가 있어 pointerup에서 바로 처리
+// 버튼: 닿는 순간(pointerdown) 바로 반응.
+// 수업용 iPad(Safari 17)에서는 애플 펜슬을 뗄 때의 신호(pointerup·click)가 버튼에 오지 않는 경우가 있음
 function onTap(el, fn) {
-  let downId = null;
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    downId = e.pointerId;
-  });
-  el.addEventListener('pointerup', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (downId !== e.pointerId) return;
-    downId = null;
     fn(e);
   });
-  el.addEventListener('pointercancel', () => { downId = null; });
-  // 키보드·접근성용 (pointerup으로 이미 처리한 click은 무시)
+  // 키보드(Enter·Space)로 누를 때만 click 사용
   el.addEventListener('click', (e) => {
     e.preventDefault();
     if (e.detail === 0) fn(e);

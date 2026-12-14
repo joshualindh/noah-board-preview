@@ -51,6 +51,8 @@ button { font: inherit; color: inherit; }
 .card .c-meta { font-size: 15px; color: #666; margin-top: auto; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .card .c-ink { color: #1d4ed8; }
 .card .c-memo { border: 1px solid #bbb; border-radius: 14px; padding: 4px 12px; background: #fafafa; font-size: 14px; }
+#homeVer { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); text-align: center; color: #888; font-size: 15px; pointer-events: none; }
+#homeVer.new { color: #1d6b2f; font-weight: 600; }
 #homeMsg { margin-top: 24px; color: #a33; font-size: 17px; white-space: pre-line; }
 
 #memo { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 30; }

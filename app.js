@@ -1,10 +1,10 @@
 // 노아 보드 0.2 — 과정·회차 목록 → 수업 화면(noah-board/1) + 펜 판서
 import { getStroke } from './vendor/perfect-freehand.mjs';
-import { renderPage, esc } from './render.js';
+import { renderPage, esc } from './render.js?v=0.2.2';
 
 const STAGE_W = 1600;
 const STAGE_H = 1200;
-const VERSION = '0.2.1';
+const VERSION = '0.2.2'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
 
 const PEN_COLORS = { black: '#111111', red: '#d62828', blue: '#1d4ed8' };
 const HL_COLOR = 'rgba(255, 214, 0, 0.38)';
@@ -720,7 +720,35 @@ document.addEventListener('touchmove', (e) => {
 }, { passive: false });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 window.addEventListener('resize', () => { layout(); if (state.view === 'lesson') fitText(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushSave();
+  else checkUpdate();
+});
+
+// ───────── 새 버전 확인 → 스스로 새로 고침 ─────────
+// 홈 화면 앱은 예전 화면을 한동안 기억해 두므로, 열 때마다 version.json(기억하지 않음)을 보고
+// 버전이 다르면 주소 끝에 ?v=새버전 을 붙여 새로 받아 온다. 수업 중이었으면 그 화면으로 돌아간다.
+let checking = false;
+async function checkUpdate() {
+  if (checking) return;
+  checking = true;
+  try {
+    const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const latest = String((await r.json()).version || '');
+    if (!latest || latest === VERSION) return;
+    const tried = sessionStorage.getItem('noah-board:update-tried');
+    if (tried === latest) return; // 한 번 바꿔 봤는데도 예전 것이면 되풀이하지 않음
+    sessionStorage.setItem('noah-board:update-tried', latest);
+    if (state.view === 'lesson') sessionStorage.setItem('noah-board:auto-resume', '1');
+    await flushSave();
+    const url = new URL(location.href);
+    url.searchParams.set('v', latest);
+    location.replace(url.toString());
+  } catch { /* 인터넷이 없으면 그대로 사용 */ } finally {
+    checking = false;
+  }
+}
 
 // 컴퓨터에서 시험할 때: 좌우 화살표로 화면 이동
 window.addEventListener('keydown', (e) => {
@@ -731,12 +759,28 @@ window.addEventListener('keydown', (e) => {
 
 // ───────── 시작 ─────────
 setTool('pen', 'black');
+{
+  // 처음 화면 아래에 버전 표시 (방금 새 버전으로 바뀌었으면 알려 줌)
+  const ver = $('homeVer');
+  const justUpdated = sessionStorage.getItem('noah-board:update-tried') === VERSION;
+  ver.textContent = `노아 보드 ${VERSION}${justUpdated ? ' · 새 버전으로 바뀌었습니다' : ''}`;
+  ver.classList.toggle('new', justUpdated);
+  if (justUpdated) sessionStorage.removeItem('noah-board:update-tried');
+}
+checkUpdate();
 (async () => {
   try {
     state.index = await loadIndex();
     state.courses = await Promise.all((state.index.courses || []).map(async (c) => ({ id: c.id, data: await getJSON(`${c.id}/course.json`) })));
-    if (state.courses.length === 1) renderLessons(state.courses[0]);
+    if (state.courses.length === 1) await renderLessons(state.courses[0]);
     else renderCourses();
+    if (sessionStorage.getItem('noah-board:auto-resume')) {
+      sessionStorage.removeItem('noah-board:auto-resume');
+      const last = readLast();
+      const course = last && state.courses.find((c) => c.id === last.course);
+      const meta = course && course.data.lessons.find((l) => l.id === last.lesson);
+      if (meta) openLesson(course, await getLesson(course, meta), last.page || 0);
+    }
   } catch (err) {
     showHome();
     setHomeMsg(`수업 데이터를 불러오지 못했습니다.\n${err.message}`);

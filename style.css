@@ -132,6 +132,7 @@ body {
 
 /* ── 도구 막대: 평소에는 구석 동그라미 하나 ── */
 #toolbar {
+  touch-action: manipulation;
   position: fixed;
   left: 14px;
   bottom: 14px;
@@ -142,8 +143,9 @@ body {
 }
 
 #toggle {
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
+  touch-action: manipulation;
   border-radius: 50%;
   border: 2px solid #bbb;
   background: rgba(255, 255, 255, 0.92);
@@ -175,9 +177,10 @@ body {
 }
 
 #tools button {
-  min-width: 46px;
-  height: 46px;
-  border-radius: 23px;
+  min-width: 54px;
+  height: 54px;
+  border-radius: 27px;
+  touch-action: manipulation;
   border: 2px solid transparent;
   background: #f2f2f2;
   font-size: 15px;

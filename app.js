@@ -5,7 +5,7 @@ import { getStroke } from './vendor/perfect-freehand.mjs';
 const STAGE_W = 1600;
 const STAGE_H = 1200;
 const COURSE_ID = 'prototype';
-const VERSION = '시제품 0.1';
+const VERSION = '시제품 0.1.1';
 
 const PEN_COLORS = { black: '#111111', red: '#d62828', blue: '#1d4ed8' };
 const HL_COLOR = 'rgba(255, 214, 0, 0.38)';
@@ -433,7 +433,7 @@ function onPointerUp(e) {
 
 function updateDebug() {
   const st = state.stats;
-  const parts = [VERSION, `획 ${state.strokes.length}`];
+  const parts = [VERSION, toolLabel(), `획 ${state.strokes.length}`];
   if (st) {
     const sec = Math.max(0.001, (performance.now() - st.t0) / 1000);
     parts.push(`${st.type} · 점 ${st.n} · ${Math.round(st.n / sec)}점/초 · 필압 ${st.pmin.toFixed(2)}–${st.pmax.toFixed(2)}`);
@@ -473,13 +473,44 @@ function setTool(tool, color) {
   }
 }
 
-$('toggle').addEventListener('click', () => toolbar.classList.toggle('collapsed'));
-for (const b of document.querySelectorAll('#tools .tool')) {
-  b.addEventListener('click', () => setTool(b.dataset.tool, b.dataset.color));
+// 버튼: iPad Safari에서는 click이 늦거나 빠지는 경우가 있어 pointerup에서 바로 처리
+function onTap(el, fn) {
+  let downId = null;
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    downId = e.pointerId;
+  });
+  el.addEventListener('pointerup', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (downId !== e.pointerId) return;
+    downId = null;
+    fn(e);
+  });
+  el.addEventListener('pointercancel', () => { downId = null; });
+  // 키보드·접근성용 (pointerup으로 이미 처리한 click은 무시)
+  el.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (e.detail === 0) fn(e);
+  });
 }
-$('undoBtn').addEventListener('click', applyUndo);
-$('redoBtn').addEventListener('click', applyRedo);
-$('hideBtn').addEventListener('click', () => {
+
+const TOOL_NAMES = { black: '검정 펜', red: '빨강 펜', blue: '파랑 펜', highlighter: '형광펜', eraser: '지우개' };
+function toolLabel() {
+  return state.tool === 'pen' ? TOOL_NAMES[state.color] : TOOL_NAMES[state.tool];
+}
+
+onTap($('toggle'), () => toolbar.classList.toggle('collapsed'));
+for (const b of document.querySelectorAll('#tools .tool')) {
+  onTap(b, () => {
+    setTool(b.dataset.tool, b.dataset.color);
+    updateDebug();
+  });
+}
+onTap($('undoBtn'), applyUndo);
+onTap($('redoBtn'), applyRedo);
+onTap($('hideBtn'), () => {
   const hidden = stage.classList.toggle('ink-hidden');
   $('hideBtn').textContent = hidden ? '보이기' : '숨기기';
 });
@@ -487,7 +518,9 @@ $('hideBtn').addEventListener('click', () => {
 // 전체 지우기: 0.7초 길게 누르기
 let clearTimer = null;
 const clearBtn = $('clearBtn');
-clearBtn.addEventListener('pointerdown', () => {
+clearBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
   clearBtn.classList.add('holding');
   clearTimer = setTimeout(() => {
     clearBtn.classList.remove('holding');
@@ -507,7 +540,7 @@ for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) {
   });
 }
 
-$('pressureBtn').addEventListener('click', () => {
+onTap($('pressureBtn'), () => {
   state.pressureOn = !state.pressureOn;
   $('pressureBtn').textContent = state.pressureOn ? '필압 ON' : '필압 OFF';
 });
@@ -517,7 +550,7 @@ viewport.addEventListener('pointermove', onPointerMove);
 viewport.addEventListener('pointerup', onPointerUp);
 viewport.addEventListener('pointercancel', onPointerUp);
 // iOS의 길게 누르기 메뉴·확대 막기
-document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => { if (!toolbar.contains(e.target)) e.preventDefault(); }, { passive: false });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 window.addEventListener('resize', layout);
 document.addEventListener('visibilitychange', () => {

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>노아 보드 TV 화면 시험</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #555; overflow: hidden; font-family: -apple-system, "Hiragino Sans", sans-serif; }
+  /* 아이패드 화면 가운데에 16:9 띠를 만든다. TV에서 이 띠만 꽉 차게 확대되는지 본다 */
+  .band { position: absolute; left: 0; right: 0; top: 50%; height: 56.25vw; transform: translateY(-50%);
+          background: #fff; box-sizing: border-box; border: 6px solid #d62828; }
+  .band .c { position: absolute; font-size: 2.4vw; font-weight: 700; color: #d62828; padding: 1vw 1.4vw; }
+  .tl { left: 0; top: 0; } .tr { right: 0; top: 0; } .bl { left: 0; bottom: 0; } .br { right: 0; bottom: 0; }
+  .band .mid { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 3.2vw; line-height: 1.5; color: #111; }
+  .band .mid small { display: block; font-size: 2vw; color: #555; margin-top: 1vw; }
+  .strip { position: absolute; left: 0; right: 0; color: #eee; font-size: 1.8vw; text-align: center; }
+  .top { top: 1.5vw; } .bottom { bottom: 1.5vw; }
+</style>
+</head>
+<body>
+  <div class="strip top">회색 부분 = 아이패드에만 보일 자리 (도구 막대·버튼을 둘 곳)</div>
+  <div class="band">
+    <span class="c tl">왼쪽 위</span><span class="c tr">오른쪽 위</span>
+    <span class="c bl">왼쪽 아래</span><span class="c br">오른쪽 아래</span>
+    <div class="mid"><div>빨간 테두리가 TV 가장자리에<br>딱 맞게 꽉 차면 성공!
+      <small>TV 리모컨의 「画面モード」(또는 「ワイド」·「ズーム」)를 바꿔 가며 확인해 주세요</small></div></div>
+  </div>
+  <div class="strip bottom">회색 부분 = 아이패드에만 보일 자리</div>
+</body>
+</html>

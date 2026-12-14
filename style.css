@@ -150,6 +150,9 @@ button { font: inherit; color: inherit; }
 .wl.cols2 { grid-template-columns: max-content max-content minmax(4em, 1fr) max-content max-content minmax(4em, 1fr); }
 .wl.cols2 li:nth-child(even) > :first-child { margin-left: 1.4em; }
 .wl li { display: contents; }
+/* 표 칸 전체가 빈칸이면 칸 테두리가 있으니 밑줄은 빼고, 칸 전체를 누를 수 있게 */
+.tbl td.cell-blank { min-width: 5em; }
+.tbl td.cell-blank .blank { display: block; border-bottom: none; margin: 0; padding: 0; min-width: 3em; text-align: left; }
 .wl .blank { display: block; margin: 0; min-width: 0; text-align: left; padding: 0 0.2em; }
 .w-sep { color: #999; }
 .w-mean { color: #444; }

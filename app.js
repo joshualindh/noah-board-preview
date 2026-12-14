@@ -1,10 +1,10 @@
 // 노아 보드 0.2 — 과정·회차 목록 → 수업 화면(noah-board/1) + 펜 판서
 import { getStroke } from './vendor/perfect-freehand.mjs';
-import { renderPage, esc } from './render.js?v=0.2.5';
+import { renderPage, esc } from './render.js?v=0.2.6';
 
 const STAGE_W = 1600;
 const STAGE_H = 1200;
-const VERSION = '0.2.5'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
+const VERSION = '0.2.6'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
 
 const PEN_COLORS = { black: '#111111', red: '#d62828', blue: '#1d4ed8' };
 const HL_COLOR = 'rgba(255, 214, 0, 0.38)';
@@ -143,7 +143,7 @@ function blankAt(x, y) {
   let best = null;
   let bestD = Infinity;
   for (const b of fitEl.querySelectorAll('.blank')) {
-    const r = b.getBoundingClientRect();
+    const r = (b.closest('td.cell-blank') || b).getBoundingClientRect(); // 표 칸이면 칸 전체
     if (x < r.left - BLANK_SLOP || x > r.right + BLANK_SLOP || y < r.top - BLANK_SLOP || y > r.bottom + BLANK_SLOP) continue;
     const d = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2);
     if (d < bestD) { best = b; bestD = d; }

@@ -87,7 +87,7 @@ function explain(item, out) {
   if (item.table && Array.isArray(item.table.rows)) {
     h += '<table class="tbl">';
     if (Array.isArray(item.table.header)) h += `<thead><tr>${item.table.header.map((c) => `<th>${md(c)}</th>`).join('')}</tr></thead>`;
-    h += `<tbody>${item.table.rows.map((r) => `<tr>${r.map((c) => `<td>${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    h += `<tbody>${item.table.rows.map((r) => `<tr>${r.map((c) => `<td${/^\s*\{\{[^{}]+\}\}\s*$/.test(String(c)) ? ' class="cell-blank"' : ''}>${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   }
   if (Array.isArray(item.examples) && item.examples.length) {
     h += `<ul class="examples">${item.examples.map((e) => `<li><span class="ex-text">${md(e.text)}</span>${e.note ? `<span class="ex-note">${md(e.note)}</span>` : ''}</li>`).join('')}</ul>`;

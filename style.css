@@ -143,10 +143,14 @@ button { font: inherit; color: inherit; }
 .msg.right .bubble { background: #fff; }
 .msg .time { font-size: 0.6em; color: #777; margin-top: 0.1em; }
 
-.wl { list-style: none; margin: 0; padding: 0; display: grid; column-gap: 1.6em; row-gap: 0.25em; font-size: 0.9em; }
-.wl.cols1 { grid-template-columns: 1fr; }
-.wl.cols2 { grid-template-columns: 1fr 1fr; }
-.wl li { display: flex; gap: 0.35em; align-items: baseline; flex-wrap: wrap; }
+.wl { list-style: none; margin: 0; padding: 0; display: grid; row-gap: 0.35em; font-size: 0.9em; }
+/* 단어 목록: 단어 | 화살표 | 빈칸(뜻)을 칸으로 맞춰 줄을 세운다 (선은 같은 위치에서 시작하고 길이도 같음) */
+.wl { column-gap: 0.45em; align-items: baseline; }
+.wl.cols1 { grid-template-columns: max-content max-content minmax(5em, 14em); }
+.wl.cols2 { grid-template-columns: max-content max-content minmax(4em, 1fr) max-content max-content minmax(4em, 1fr); }
+.wl.cols2 li:nth-child(even) > :first-child { margin-left: 1.4em; }
+.wl li { display: contents; }
+.wl .blank { display: block; margin: 0; min-width: 0; text-align: left; padding: 0 0.2em; }
 .w-sep { color: #999; }
 .w-mean { color: #444; }
 

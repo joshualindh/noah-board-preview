@@ -156,7 +156,8 @@ button { font: inherit; color: inherit; }
 .blank { display: inline-block; border-bottom: 3px solid #333; padding: 0 0.25em; margin: 0 0.1em; min-width: 2.2em; line-height: 1.2; text-align: center; }
 .blank .ans { visibility: hidden; font-weight: 700; }
 .reveal { visibility: hidden; }
-#page.show .blank .ans, #page.show .reveal { visibility: visible; }
+#page.show .blank .ans, #page.show .reveal, .blank.open .ans { visibility: visible; }
+.blank.open { background: rgba(255, 214, 0, 0.28); }
 #page.show .ch.correct { box-shadow: 0 0 0 4px #111; font-weight: 700; }
 
 /* 정답·해설 칸: 화면 아래에 겹쳐 나타남 (본문 위치는 그대로 → 판서가 어긋나지 않음) */

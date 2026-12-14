@@ -4,7 +4,7 @@ import { renderPage, esc } from './render.js';
 
 const STAGE_W = 1600;
 const STAGE_H = 1200;
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 
 const PEN_COLORS = { black: '#111111', red: '#d62828', blue: '#1d4ed8' };
 const HL_COLOR = 'rgba(255, 214, 0, 0.38)';
@@ -16,6 +16,9 @@ const PEN_QUIET_MS = 600;    // 펜을 뗀 뒤 이 시간 동안은 손가락 �
 const LONG_PRESS_MS = 550;   // 손가락으로 이만큼 누르고 있으면 교사 메모 표시
 const FONT_BASE = 50;        // 수업 화면 글자 크기(무대 단위)
 const FONT_MIN_RATIO = 0.5;
+const TAP_MOVE = 12;         // 이보다 적게 움직이고 바로 떼면 '톡 누름'(화면 픽셀)
+const TAP_MS = 350;
+const BLANK_SLOP = 14;       // 빈칸 주변 이만큼까지는 빈칸을 누른 것으로 봄(화면 픽셀)
 
 const $ = (id) => document.getElementById(id);
 const home = $('home');
@@ -123,6 +126,22 @@ function markJapanese(root) {
     if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
     node.parentNode.replaceChild(frag, node);
   }
+}
+
+// ───────── 빈칸 하나씩 정답 보기 ─────────
+function blankAt(x, y) {
+  let best = null;
+  let bestD = Infinity;
+  for (const b of fitEl.querySelectorAll('.blank')) {
+    const r = b.getBoundingClientRect();
+    if (x < r.left - BLANK_SLOP || x > r.right + BLANK_SLOP || y < r.top - BLANK_SLOP || y > r.bottom + BLANK_SLOP) continue;
+    const d = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2);
+    if (d < bestD) { best = b; bestD = d; }
+  }
+  return best;
+}
+function toggleBlank(b) {
+  b.classList.toggle('open');
 }
 
 // ───────── 판서 저장 (IndexedDB, 화면별 획 목록) ─────────
@@ -360,6 +379,7 @@ onTap(answerBtn, () => {
   pageEl.classList.toggle('show', state.show);
   answerBtn.classList.toggle('on', state.show);
   answerBtn.textContent = state.show ? '정답 숨기기' : '정답';
+  if (!state.show) for (const b of fitEl.querySelectorAll('.blank.open')) b.classList.remove('open');
 });
 
 // ───────── 화면 맞춤 ─────────
@@ -525,6 +545,8 @@ function onPointerDown(e) {
   cancelPress();
   toolbar.classList.add('collapsed');
 
+  state.penTap = state.tool === 'eraser' ? null
+    : { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, blank: blankAt(e.clientX, e.clientY) };
   const p = toStage(e);
   state.stats = { t0: performance.now(), n: 1, pmin: e.pressure, pmax: e.pressure, type: e.pointerType };
   if (state.tool === 'eraser') {
@@ -551,6 +573,7 @@ function onPointerMove(e) {
   }
   if (e.pointerId !== state.activePen) return;
   e.preventDefault();
+  if (state.penTap) state.penTap.moved = Math.max(state.penTap.moved, Math.hypot(e.clientX - state.penTap.x, e.clientY - state.penTap.y));
   const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
   const list = events.length ? events : [e];
   for (const ev of list) {
@@ -575,6 +598,11 @@ function onPointerUp(e) {
       const dx = e.clientX - sw.x;
       const dy = e.clientY - sw.y;
       const dt = performance.now() - sw.t;
+      if (!sw.cancelled && Math.hypot(dx, dy) < TAP_MOVE * 2 && dt < 500) {
+        const b = blankAt(e.clientX, e.clientY);
+        if (b) toggleBlank(b);
+        return;
+      }
       if (!sw.cancelled && Math.abs(dx) > SWIPE_MIN && Math.abs(dy) < Math.abs(dx) * 0.6 && dt < 900) {
         showPage(state.page + (dx < 0 ? 1 : -1));
       }
@@ -591,6 +619,14 @@ function onPointerUp(e) {
     const s = state.drawing;
     state.drawing = null;
     clearCtx(ctx.live);
+    const tap = state.penTap;
+    state.penTap = null;
+    if (tap && tap.blank && tap.moved < TAP_MOVE && performance.now() - tap.t < TAP_MS) {
+      // 빈칸을 펜으로 톡 누름 → 점을 남기지 않고 그 빈칸의 정답만 보이기/숨기기
+      toggleBlank(tap.blank);
+      updateDebug();
+      return;
+    }
     state.strokes.push(s);
     drawStroke(s.tool === 'highlighter' ? ctx.hl : ctx.ink, s);
     pushOp({ type: 'add', stroke: s });

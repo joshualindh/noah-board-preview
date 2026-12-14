@@ -1,10 +1,10 @@
 // 노아 보드 0.2 — 과정·회차 목록 → 수업 화면(noah-board/1) + 펜 판서
 import { getStroke } from './vendor/perfect-freehand.mjs';
-import { renderPage, esc } from './render.js?v=0.2.2';
+import { renderPage, esc } from './render.js?v=0.2.3';
 
 const STAGE_W = 1600;
 const STAGE_H = 1200;
-const VERSION = '0.2.2'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
+const VERSION = '0.2.3'; // 바꿀 때는 tools/set-version.py 로 (app.js·index.html·version.json을 함께 바꿈)
 
 const PEN_COLORS = { black: '#111111', red: '#d62828', blue: '#1d4ed8' };
 const HL_COLOR = 'rgba(255, 214, 0, 0.38)';
@@ -128,7 +128,16 @@ function markJapanese(root) {
   }
 }
 
-// ───────── 빈칸 하나씩 정답 보기 ─────────
+// ───────── 하나씩 정답 보기: 빈칸·선택지를 톡 누름 ─────────
+function tapTargetAt(x, y) {
+  const b = blankAt(x, y);
+  if (b) return b;
+  for (const c of fitEl.querySelectorAll('.ch')) {
+    const r = c.getBoundingClientRect();
+    if (x >= r.left && x <= r.right && y >= r.top - 4 && y <= r.bottom + 4) return c;
+  }
+  return null;
+}
 function blankAt(x, y) {
   let best = null;
   let bestD = Infinity;
@@ -140,8 +149,12 @@ function blankAt(x, y) {
   }
   return best;
 }
-function toggleBlank(b) {
-  b.classList.toggle('open');
+function toggleTarget(el) {
+  if (el.classList.contains('blank')) { el.classList.toggle('open'); return; }
+  // 선택지: 이 문제에 정답이 정해져 있을 때만 반응. 정답이면 굵은 테두리, 오답이면 빨간 ✕
+  const list = el.closest('.choices');
+  if (!list || !list.querySelector('.ch.correct')) return;
+  el.classList.toggle(el.classList.contains('correct') ? 'ok' : 'ng');
 }
 
 // ───────── 판서 저장 (IndexedDB, 화면별 획 목록) ─────────
@@ -379,7 +392,7 @@ onTap(answerBtn, () => {
   pageEl.classList.toggle('show', state.show);
   answerBtn.classList.toggle('on', state.show);
   answerBtn.textContent = state.show ? '정답 숨기기' : '정답';
-  if (!state.show) for (const b of fitEl.querySelectorAll('.blank.open')) b.classList.remove('open');
+  if (!state.show) for (const el of fitEl.querySelectorAll('.blank.open, .ch.ok, .ch.ng')) el.classList.remove('open', 'ok', 'ng');
 });
 
 // ───────── 화면 맞춤 ─────────
@@ -546,7 +559,7 @@ function onPointerDown(e) {
   toolbar.classList.add('collapsed');
 
   state.penTap = state.tool === 'eraser' ? null
-    : { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, blank: blankAt(e.clientX, e.clientY) };
+    : { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, blank: tapTargetAt(e.clientX, e.clientY) };
   const p = toStage(e);
   state.stats = { t0: performance.now(), n: 1, pmin: e.pressure, pmax: e.pressure, type: e.pointerType };
   if (state.tool === 'eraser') {
@@ -599,8 +612,8 @@ function onPointerUp(e) {
       const dy = e.clientY - sw.y;
       const dt = performance.now() - sw.t;
       if (!sw.cancelled && Math.hypot(dx, dy) < TAP_MOVE * 2 && dt < 500) {
-        const b = blankAt(e.clientX, e.clientY);
-        if (b) toggleBlank(b);
+        const t = tapTargetAt(e.clientX, e.clientY);
+        if (t) toggleTarget(t);
         return;
       }
       if (!sw.cancelled && Math.abs(dx) > SWIPE_MIN && Math.abs(dy) < Math.abs(dx) * 0.6 && dt < 900) {
@@ -622,8 +635,8 @@ function onPointerUp(e) {
     const tap = state.penTap;
     state.penTap = null;
     if (tap && tap.blank && tap.moved < TAP_MOVE && performance.now() - tap.t < TAP_MS) {
-      // 빈칸을 펜으로 톡 누름 → 점을 남기지 않고 그 빈칸의 정답만 보이기/숨기기
-      toggleBlank(tap.blank);
+      // 빈칸·선택지를 펜으로 톡 누름 → 점을 남기지 않고 그것만 정답 표시/해제
+      toggleTarget(tap.blank);
       updateDebug();
       return;
     }

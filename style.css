@@ -160,7 +160,11 @@ button { font: inherit; color: inherit; }
 .reveal { visibility: hidden; }
 #page.show .blank .ans, #page.show .reveal, .blank.open .ans { visibility: visible; }
 .blank.open { background: rgba(255, 214, 0, 0.28); }
-#page.show .ch.correct { box-shadow: 0 0 0 4px #111; font-weight: 700; }
+#page.show .ch.correct, .ch.ok { box-shadow: 0 0 0 4px #111; font-weight: 700; }
+.ch.ok { background: rgba(255, 214, 0, 0.28); }
+.ch.ng { position: relative; color: #999; }
+.ch.ng .mark { color: #d62828; }
+.ch.ng::after { content: '✕'; color: #d62828; font-weight: 700; margin-left: 0.25em; }
 
 /* 정답·해설 칸: 화면 아래에 겹쳐 나타남 (본문 위치는 그대로 → 판서가 어긋나지 않음) */
 #answerPanel {

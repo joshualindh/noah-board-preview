@@ -1,0 +1,6 @@
+{
+  "schema": "noah-board/1",
+  "courses": [
+    { "id": "topik-20" }
+  ]
+}

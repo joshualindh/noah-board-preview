@@ -8,30 +8,53 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="노아 보드">
   <title>노아 보드</title>
-  <meta name="claude:search" content="아이패드와 애플 펜슬로 수업 화면 위에 판서하는 노아 보드의 펜 판서 시제품입니다. 흰 4:3 화면에 큰 한국어 예문이 있고, 펜 3색·형광펜·지우개·되돌리기로 쓰고 지우며 손가락 스와이프로 화면을 넘깁니다. 전자 칠판, 판서 앱, 필기 노트와 비슷합니다.">
+  <meta name="claude:search" content="아이패드와 애플 펜슬로 수업 화면 위에 판서하는 노아 보드입니다. 과정과 회차를 고르면 TOPIK 형식 문제가 4:3 화면에 크게 한 장씩 나오고, 펜 3색·형광펜·지우개로 쓰고 정답 버튼으로 답과 해설을 펼칩니다. 전자 칠판, 판서 앱, 수업용 교재 뷰어와 비슷합니다.">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=0.1.2">
+  <link rel="stylesheet" href="style.css?v=0.2.0">
 </head>
 <body>
-  <div id="viewport">
+  <!-- 목록 화면 (과정 → 회차) -->
+  <div id="home">
+    <header id="homeHead">
+      <button type="button" id="homeBack" class="h-btn" hidden>‹ 과정</button>
+      <h1 id="homeTitle">노아 보드</h1>
+      <button type="button" id="resumeBtn" class="h-btn primary" hidden>이어서 하기</button>
+    </header>
+    <div id="homeList"></div>
+    <div id="homeMsg"></div>
+  </div>
+
+  <!-- 수업 화면 -->
+  <div id="viewport" hidden>
     <div id="stage">
       <canvas id="hl" class="layer"></canvas>
-      <div id="content"></div>
+      <div id="page">
+        <div id="topbar">
+          <button type="button" id="listBtn" class="ctl">‹ 목록</button>
+          <span id="crumb"></span>
+          <span id="pageno"></span>
+        </div>
+        <div id="tabs" class="ctl-row"></div>
+        <div id="content"><div id="fit"></div></div>
+        <div id="answerPanel"></div>
+      </div>
       <canvas id="ink" class="layer"></canvas>
       <canvas id="live" class="layer"></canvas>
+      <button type="button" id="answerBtn" class="ctl" hidden>정답</button>
+      <div id="notes" hidden></div>
     </div>
   </div>
 
-  <div id="pageno">1 / 3</div>
+  <div id="memo" hidden><div id="memoBox"><div id="memoText"></div><button type="button" id="memoClose" class="h-btn">닫기</button></div></div>
 
-  <div id="debug">
+  <div id="debug" hidden>
     <button id="pressureBtn" type="button">필압 ON</button>
-    <span id="debugText">시제품 0.1</span>
+    <span id="debugText"></span>
   </div>
 
-  <div id="toolbar" class="collapsed">
+  <div id="toolbar" class="collapsed" hidden>
     <button id="toggle" type="button" aria-label="도구"><span class="dot"></span></button>
     <div id="tools">
       <button type="button" class="tool pen" data-tool="pen" data-color="black" aria-label="검정 펜"><span style="background:#111"></span></button>
@@ -47,6 +70,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=0.1.2"></script>
+  <script type="module" src="app.js?v=0.2.0"></script>
 </body>
 </html>
